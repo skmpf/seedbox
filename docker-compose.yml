@@ -1,5 +1,6 @@
 x-environment: &default-environment
   PUID: ${PUID}
+  PGID: ${PGID}
   TZ: ${TZ}
 
 x-common: &common
@@ -12,7 +13,7 @@ services:
     container_name: calibre
     environment:
       <<: [*default-environment]
-      HARDCOVER_TOKEN: "eyJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJIYXJkY292ZXIiLCJ2ZXJzaW9uIjoiOCIsImp0aSI6IjI1MDNhOGM5LWMzZWYtNDIwNS05ZTQ2LTFlZTQ4MTJhNDcyMCIsImFwcGxpY2F0aW9uSWQiOjIsInN1YiI6IjEzNTA1MSIsImF1ZCI6IjEiLCJpZCI6IjEzNTA1MSIsImxvZ2dlZEluIjp0cnVlLCJpYXQiOjE3ODQ5MjQ1MjcsImV4cCI6MTgxNjQ2MDUyNywiaHR0cHM6Ly9oYXN1cmEuaW8vand0L2NsYWltcyI6eyJ4LWhhc3VyYS1hbGxvd2VkLXJvbGVzIjpbInVzZXIiXSwieC1oYXN1cmEtZGVmYXVsdC1yb2xlIjoidXNlciIsIngtaGFzdXJhLXJvbGUiOiJ1c2VyIiwiWC1oYXN1cmEtdXNlci1pZCI6IjEzNTA1MSJ9LCJ1c2VyIjp7ImlkIjoxMzUwNTF9fQ.-yrhv5x3ZJqFS6nVDYxH7N7Y-5Ijiih69F87LYjP6DU"
+      HARDCOVER_TOKEN: ${HARDCOVER_TOKEN}
       NETWORK_SHARE_MODE: true
     volumes:
       - ${DOCKERCONFDIR}/calibre:/config
@@ -33,26 +34,20 @@ services:
       LOG_HTML: ${LOG_HTML:-false}
       CAPTCHA_SOLVER: ${CAPTCHA_SOLVER:-none}
     ports:
-      - "${PORT:-8191}:8191"
+      - 8191:8191
     volumes:
       - ${DOCKERCONFDIR}/flaresolverr:/config
 
   gluetun:
     <<: *common
-    image: qmcgaw/gluetun
+    image: qmcgaw/gluetun:v3
     container_name: gluetun
-    # line above must be uncommented to allow external containers to connect.
-    # See https://github.com/qdm12/gluetun-wiki/blob/main/setup/connect-a-container-to-gluetun.md#external-container-to-gluetun
     cap_add:
       - NET_ADMIN
     devices:
       - /dev/net/tun:/dev/net/tun
     network_mode: bridge
     ports:
-      - 8888:8888/tcp # HTTP proxy
-      - 8388:8388/tcp # Shadowsocks
-      - 8388:8388/udp # Shadowsocks
-      # other ports
       - 8080:8080 # qbitorrent
       - 6881:6881 # qbitorrent
       - 6881:6881/udp # qbitorrent
@@ -169,7 +164,6 @@ services:
     container_name: seerr
     init: true
     environment:
-      LOG_LEVEL: debug
       TZ: ${TZ}
     ports:
       - 5055:5055

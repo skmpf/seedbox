@@ -40,6 +40,7 @@ cp .env.template .env
    - `DOCKERCONFDIR`: Directory for container configuration files
    - `DOCKERSTORAGEDIR`: Directory for media storage
    - `PUID`: Your user's ID (run `id -u` to find it)
+   - `PGID`: Your user's group ID (run `id -g` to find it)
    - `TZ`: Your timezone (e.g., Europe/Paris)
    - VPN settings for Gluetun (see [VPN setup](#gluetun))
 
