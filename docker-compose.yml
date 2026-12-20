@@ -76,6 +76,7 @@ services:
     container_name: jellyfin
     environment:
       <<: [*default-environment]
+      DOTNET_USE_POLLING_FILE_WATCHER: "1"
       JELLYFIN_PublishedServerUrl: http://192.168.0.5 #optional
     volumes:
       - ${DOCKERCONFDIR}/jellyfin/library:/config
