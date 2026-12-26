@@ -9,6 +9,7 @@ Seedbox aims to provide a turnkey solution to automate the self-hosting of your 
   - [Quickstart](#quickstart)
   - [Notes](#notes)
   - [Services](#services)
+    - [Audiobookshelf (optional)](#audiobookshelf-optional)
     - [Calibre Web Automated (optional)](#calibre-web-automated-optional)
     - [Gluetun](#gluetun)
     - [Jellyfin](#jellyfin)
@@ -19,6 +20,7 @@ Seedbox aims to provide a turnkey solution to automate the self-hosting of your 
     - [Sonarr](#sonarr)
     - [Flaresolverr (optional)](#flaresolverr-optional)
     - [Navidrome (optional)](#navidrome-optional)
+    - [ReadMeABook (optional)](#readmeabook-optional)
     - [Seerr (optional)](#seerr-optional)
 
 ## Quickstart
@@ -44,7 +46,7 @@ cp .env.template .env
    - `TZ`: Your timezone (e.g., Europe/Paris)
    - VPN settings for Gluetun (see [VPN setup](#gluetun))
 
-4. (Optional) If you do not want to run the optional services, comment out or deletethe corresponding sections in the `docker-compose.yml` file.
+4. If you do not want to run an optional service, remove its service block from your local `docker-compose.yml` before starting the stack.
 
 5. Start the stack
 
@@ -60,6 +62,8 @@ docker-compose up -d
    - Prowlarr: http://localhost:9696
    - qBittorrent: http://localhost:8080 (default credentials: admin/adminadmin)
    - Radarr: http://localhost:7878
+   - Audiobookshelf (optional): http://localhost:13378
+   - ReadMeABook (optional): http://localhost:3030
    - Seerr: http://localhost:5055
    - Sonarr: http://localhost:8989
 
@@ -73,6 +77,12 @@ docker-compose up -d
 - All services use the non-root PUID/PGID for better security.
 
 ## Services
+
+### Audiobookshelf (optional)
+
+[Audiobookshelf](https://www.audiobookshelf.org/) serves audiobooks and podcasts.
+
+Audiobookshelf reads from `${DOCKERSTORAGEDIR}/media/audiobooks` and `${DOCKERSTORAGEDIR}/media/podcasts`. Back up `${DOCKERCONFDIR}/audiobookshelf/` to preserve users, library metadata, and listening progress.
 
 ### Calibre Web Automated (optional)
 
@@ -113,6 +123,17 @@ A proxy server that bypasses Cloudflare's anti-bot protection, allowing applicat
 ### Navidrome (optional)
 
 A self-hosted music server that allows you to stream your music collection from anywhere, with a lightweight and efficient design. [More information](https://github.com/navidrome/navidrome/)
+
+### ReadMeABook (optional)
+
+[ReadMeABook](https://github.com/kikootwo/ReadMeABook) sends audiobook requests through Prowlarr to qBittorrent, then imports finished books into Audiobookshelf.
+
+- To start only this service, run `docker compose up -d readmeabook`. Open port `3030` on a trusted network to finish setup. Keep the setup wizard off the public internet and disable open registration.
+- In the wizard, select Audiobookshelf and its audiobook library. Use a dedicated API key with permission to scan the library. Connect to `http://prowlarr:9696` and the NAS's qBittorrent Web UI (port `8080`, published by Gluetun).
+- Use a separate qBittorrent category, `readmeabook`, saving to `/shared/torrents/readmeabook`. Set the import destination to `/shared/media/audiobooks` and enable the Audiobookshelf scan after import.
+- Keep the single `${DOCKERSTORAGEDIR}:/shared` mount in both containers. Set file placement to **Hard link only** and metadata to **OPF file**. Leave embedded tags and chapter merging off so the seeding files stay unchanged.
+- For a book already on disk, hardlink the audio into an author/title folder under the Audiobookshelf library. Keep the original in place and store cover and metadata in separate files.
+- Keep `${DOCKERCONFDIR}/readmeabook/` in backups. Restore config and PostgreSQL data together: the config contains the key that protects credentials in the database.
 
 ### Seerr (optional)
 

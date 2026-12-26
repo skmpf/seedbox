@@ -7,13 +7,29 @@ x-common: &common
   restart: unless-stopped
 
 services:
+  audiobookshelf:
+    <<: *common
+    image: ghcr.io/advplyr/audiobookshelf:latest
+    container_name: audiobookshelf
+    # ABS ignores PUID/PGID (its docker docs); this keeps its files owned by $PUID like the other apps
+    user: ${PUID}:${PGID}
+    environment:
+      TZ: ${TZ}
+      # non-root (user:) cannot bind privileged port 80, so listen on an unprivileged one
+      PORT: 13378
+    volumes:
+      - ${DOCKERCONFDIR}/audiobookshelf/config:/config
+      - ${DOCKERCONFDIR}/audiobookshelf/metadata:/metadata
+      - ${DOCKERSTORAGEDIR}/media/audiobooks:/audiobooks
+      - ${DOCKERSTORAGEDIR}/media/podcasts:/podcasts
+    ports:
+      - 13378:13378
   calibre:
     <<: *common
     image: crocodilestick/calibre-web-automated:latest
     container_name: calibre
     environment:
       <<: [*default-environment]
-      HARDCOVER_TOKEN: ${HARDCOVER_TOKEN}
       NETWORK_SHARE_MODE: true
     volumes:
       - ${DOCKERCONFDIR}/calibre:/config
@@ -77,7 +93,7 @@ services:
     environment:
       <<: [*default-environment]
       DOTNET_USE_POLLING_FILE_WATCHER: "1"
-      JELLYFIN_PublishedServerUrl: http://192.168.0.5 #optional
+      JELLYFIN_PublishedServerUrl: ${JELLYFIN_PUBLISHED_SERVER_URL:-}
     volumes:
       - ${DOCKERCONFDIR}/jellyfin/library:/config
       - ${DOCKERSTORAGEDIR}/media/tv:/data/tvshows
@@ -159,6 +175,22 @@ services:
     environment:
       <<: [*default-environment]
 
+  readmeabook:
+    <<: *common
+    image: ghcr.io/kikootwo/readmeabook:1.4.0
+    container_name: readmeabook
+    stop_grace_period: 90s
+    environment:
+      <<: [*default-environment]
+      UMASK: "002"
+    ports:
+      - "3030:3030"
+    volumes:
+      - ${DOCKERCONFDIR}/readmeabook/config:/app/config
+      - ${DOCKERCONFDIR}/readmeabook/cache:/app/cache
+      - ${DOCKERCONFDIR}/readmeabook/postgres:/var/lib/postgresql/data
+      - ${DOCKERCONFDIR}/readmeabook/redis:/var/lib/redis
+      - ${DOCKERSTORAGEDIR}:/shared
   seerr:
     <<: *common
     image: ghcr.io/seerr-team/seerr:latest
