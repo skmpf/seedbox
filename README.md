@@ -20,7 +20,7 @@ Seedbox aims to provide a turnkey solution to automate the self-hosting of your 
     - [Sonarr](#sonarr)
     - [Flaresolverr (optional)](#flaresolverr-optional)
     - [Navidrome (optional)](#navidrome-optional)
-    - [ReadMeABook (optional)](#readmeabook-optional)
+    - [Shelfmark (optional)](#shelfmark-optional)
     - [Seerr (optional)](#seerr-optional)
 
 ## Quickstart
@@ -63,7 +63,7 @@ docker-compose up -d
    - qBittorrent: http://localhost:8080 (default credentials: admin/adminadmin)
    - Radarr: http://localhost:7878
    - Audiobookshelf (optional): http://localhost:13378
-   - ReadMeABook (optional): http://localhost:3030
+   - Shelfmark (optional): http://localhost:8084
    - Seerr: http://localhost:5055
    - Sonarr: http://localhost:8989
 
@@ -124,16 +124,15 @@ A proxy server that bypasses Cloudflare's anti-bot protection, allowing applicat
 
 A self-hosted music server that allows you to stream your music collection from anywhere, with a lightweight and efficient design. [More information](https://github.com/navidrome/navidrome/)
 
-### ReadMeABook (optional)
+### Shelfmark (optional)
 
-[ReadMeABook](https://github.com/kikootwo/ReadMeABook) sends audiobook requests through Prowlarr to qBittorrent, then imports finished books into Audiobookshelf.
+[Shelfmark](https://github.com/calibrain/shelfmark) searches for ebooks, comics, manga, and audiobooks. Keep port `8084` on a trusted network. Create a local admin before publishing the port. Back up `${DOCKERCONFDIR}/shelfmark/` privately because it contains settings and credentials.
 
-- To start only this service, run `docker compose up -d readmeabook`. Open port `3030` on a trusted network to finish setup. Keep the setup wizard off the public internet and disable open registration.
-- In the wizard, select Audiobookshelf and its audiobook library. Use a dedicated API key with permission to scan the library. Connect to `http://prowlarr:9696` and the NAS's qBittorrent Web UI (port `8080`, published by Gluetun).
-- Use a separate qBittorrent category, `readmeabook`, saving to `/shared/torrents/readmeabook`. Set the import destination to `/shared/media/audiobooks` and enable the Audiobookshelf scan after import.
-- Keep the single `${DOCKERSTORAGEDIR}:/shared` mount in both containers. Set file placement to **Hard link only** and metadata to **OPF file**. Leave embedded tags and chapter merging off so the seeding files stay unchanged.
-- For a book already on disk, hardlink the audio into an author/title folder under the Audiobookshelf library. Keep the original in place and store cover and metadata in separate files.
-- Keep `${DOCKERCONFDIR}/readmeabook/` in backups. Restore config and PostgreSQL data together: the config contains the key that protects credentials in the database.
+- In the release list, select English for works originally written in English and French for other works. Shelfmark filters by release language, not original language. Check the edition if the source cannot identify its language.
+- For books, select **EPUB**. For comics and manga, allow **CBZ** and **CBR**. Sort by **Size** ascending and select the smallest complete release with a known size. Prefer CBZ when the releases are otherwise equivalent.
+- For audiobooks, use the **Audiobook** search with the same language rule. Check the narration language before downloading.
+- Ebooks and comic archives go to the Calibre Web Automated ingest directory. Audiobooks go to `/shared/media/audiobooks`, which Audiobookshelf reads.
+- Connect Prowlarr at `http://prowlarr:9696` and qBittorrent on the port published by Gluetun (`8080`). Keep `/shared` identical in both containers so Shelfmark can find completed files and hardlink audiobook torrents without interrupting seeding.
 
 ### Seerr (optional)
 

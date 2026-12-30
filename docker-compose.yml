@@ -56,7 +56,8 @@ services:
 
   gluetun:
     <<: *common
-    image: qmcgaw/gluetun:v3
+    # Keep the working VPN image until v3.41.4 can pass a separate VPN check.
+    image: qmcgaw/gluetun:v3.41.3@sha256:fa19cc76b2af13d57a8d3dc3066f2ada061b1c761b8aecf989b3877c0486e027
     container_name: gluetun
     cap_add:
       - NET_ADMIN
@@ -123,7 +124,8 @@ services:
 
   navidrome:
     <<: *common
-    image: deluan/navidrome:latest
+    # The 0.66.0 database migration cannot be rolled back by changing the image alone.
+    image: deluan/navidrome:0.66.0@sha256:3df0fca81d2b81d3ccff31ab654dff091f87925aaf88ff1724fc4a6baed2e04f
     container_name: navidrome
     user: ${PUID}:${PGID} # should be owner of volumes
     ports:
@@ -135,6 +137,12 @@ services:
     volumes:
       - ${DOCKERCONFDIR}/navidrome:/data
       - ${DOCKERSTORAGEDIR}/media/music:/music:ro
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:4533/app/"]
+      start_period: 30s
+      interval: 20s
+      timeout: 5s
+      retries: 3
 
   prowlarr:
     <<: *common
@@ -175,22 +183,6 @@ services:
     environment:
       <<: [*default-environment]
 
-  readmeabook:
-    <<: *common
-    image: ghcr.io/kikootwo/readmeabook:1.4.0
-    container_name: readmeabook
-    stop_grace_period: 90s
-    environment:
-      <<: [*default-environment]
-      UMASK: "002"
-    ports:
-      - "3030:3030"
-    volumes:
-      - ${DOCKERCONFDIR}/readmeabook/config:/app/config
-      - ${DOCKERCONFDIR}/readmeabook/cache:/app/cache
-      - ${DOCKERCONFDIR}/readmeabook/postgres:/var/lib/postgresql/data
-      - ${DOCKERCONFDIR}/readmeabook/redis:/var/lib/redis
-      - ${DOCKERSTORAGEDIR}:/shared
   seerr:
     <<: *common
     image: ghcr.io/seerr-team/seerr:latest
@@ -208,6 +200,24 @@ services:
       timeout: 3s
       interval: 15s
       retries: 3
+
+  shelfmark:
+    <<: *common
+    image: ghcr.io/calibrain/shelfmark:v1.9.1
+    container_name: shelfmark
+    environment:
+      <<: [*default-environment]
+      AUTH_METHOD: builtin
+      BOOK_LANGUAGE: en,fr
+      SUPPORTED_FORMATS: epub,cbz,cbr
+      INGEST_DIR: /shared/media/ebooks/ingest
+      DESTINATION_AUDIOBOOK: /shared/media/audiobooks
+    ports:
+      - "8084:8084"
+    volumes:
+      - ${DOCKERCONFDIR}/shelfmark:/config
+      # Match qBittorrent paths and keep audiobook hardlinks on one mount.
+      - ${DOCKERSTORAGEDIR}:/shared
 
   sonarr:
     <<: *common
