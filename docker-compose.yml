@@ -208,6 +208,7 @@ services:
     environment:
       <<: [*default-environment]
       AUTH_METHOD: builtin
+      SHELFMARK_API_KEY: ${SHELFMARK_API_KEY:-}
       BOOK_LANGUAGE: en,fr
       SUPPORTED_FORMATS: epub,cbz,cbr
       INGEST_DIR: /shared/media/ebooks/ingest
